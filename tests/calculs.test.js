@@ -215,7 +215,7 @@ test("chaque page et chaque outil du catalogue a un identifiant unique", () => {
   assert.deepEqual([...identifiants.filter((id, i) => identifiants.indexOf(id) !== i)], []);
 });
 
-const ETALONNAGE_SOUDE = {
+const ETALONNAGE_SOLUTION = {
   etalon: "hpk",
   masse: 1.0236,
   purete: 99.9,
@@ -234,8 +234,8 @@ test("masse volumique de l'eau à 22 °C", () => {
   assert.throws(() => Eau.masseVolumique(60), /entre 0 et 40/);
 });
 
-test("étalonnage de la soude par l'hydrogénophtalate (valeurs du document)", () => {
-  const etalonnage = new EtalonnageSolution(ETALONNAGE_SOUDE);
+test("concentration d'une solution étalonnée par l'hydrogénophtalate (valeurs du document)", () => {
+  const etalonnage = new EtalonnageSolution(ETALONNAGE_SOLUTION);
   const quantite = (1.0236 * 0.999) / 204.22;
   const attendu = (quantite * etalonnage.pipette.volume) / etalonnage.fiole.volume / (etalonnage.volumeEquivalence / 1000);
   proche(etalonnage.concentration, attendu);
@@ -244,7 +244,7 @@ test("étalonnage de la soude par l'hydrogénophtalate (valeurs du document)", (
 });
 
 test("les contributions à la variance font 100 %", () => {
-  const { contributions } = new EtalonnageSolution(ETALONNAGE_SOUDE);
+  const { contributions } = new EtalonnageSolution(ETALONNAGE_SOLUTION);
   proche(contributions.reduce((somme, c) => somme + c.part, 0), 100);
   assert.ok(contributions[0].part >= contributions.at(-1).part);
 });

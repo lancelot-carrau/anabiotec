@@ -1,6 +1,6 @@
-// Étalonnage d'une solution titrante (soude) par un acide étalon pesé, avec bilan d'incertitude.
+// Concentration d'une solution, étalonnée par titrage d'un étalon pesé, avec bilan d'incertitude.
 
-// acidites : nombre d'ions H+ cédés par molécule, donc mol de soude par mol d'étalon.
+// acidites : nombre d'ions H+ cédés par molécule, donc mol de réactif titrant par mol d'étalon.
 const ETALONS = {
   hpk: { nom: "Hydrogénophtalate de potassium (HPK)", masseMolaire: 204.22, acidites: 1 },
   oxalique: { nom: "Acide oxalique dihydraté", masseMolaire: 126.07, acidites: 2 },

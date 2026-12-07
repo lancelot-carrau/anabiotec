@@ -3,10 +3,10 @@ const PAGE_ETALONNAGE_SOLUTION = {
   titre: "Étalonnage d'une solution",
   outils: [
     {
-      id: "titrage-soude",
+      id: "concentration-solution",
       type: "etalonnageSolution",
-      titre: "Étalonnage de la soude : Cb et son incertitude",
-      motsCles: "étalonnage titrage soude NaOH hydrogénophtalate HPK acide oxalique sulfamique Cb incertitude élargie bilan contributions pesées fiole pipette burette équivalence masse volumique eau",
+      titre: "Concentration d'une solution : Cb et U(Cb)",
+      motsCles: "concentration solution étalonnage titrage étalon hydrogénophtalate HPK acide oxalique sulfamique Cb U(Cb) incertitude élargie bilan contributions pesées fiole pipette burette équivalence masse volumique eau",
       formules: [
         M.formule(
           M.indice(M.i("C"), M.i("b")), M.o("="),
@@ -25,7 +25,7 @@ const PAGE_ETALONNAGE_SOLUTION = {
         ),
         M.formule(M.ligne(M.i("U"), M.parentheses(M.indice(M.i("C"), M.i("b")))), M.o("="), M.n(2), M.o("×"), M.u(M.indice(M.i("C"), M.i("b")))),
       ],
-      aide: "On dissout <var>m</var> d'étalon dans la fiole <var>V</var>, on prélève <var>V<sub>a</sub></var> à la pipette et on titre par la soude. <var>z</var> : nombre d'acidités de l'étalon. Chaque verrerie est étalonnée par pesées d'eau : son volume réel est la masse moyenne divisée par <var>ρ</var>(<var>θ</var>), son incertitude l'écart-type de ces volumes. <var>V</var><sub>eq</sub> est corrigé par l'étalonnage de la burette ; son incertitude combine la burette et la dispersion des titrages. <var>u</var>(<var>m</var>) : résolution de la balance, 2 lectures (tare et pesée). <var>u</var>(<var>P</var>) = <var>a</var>/√3.",
+      aide: "On dissout <var>m</var> d'étalon dans la fiole <var>V</var>, on prélève <var>V<sub>a</sub></var> à la pipette et on titre par la solution à étalonner. <var>z</var> : nombre d'acidités de l'étalon. Chaque verrerie est étalonnée par pesées d'eau : son volume réel est la masse moyenne divisée par <var>ρ</var>(<var>θ</var>), son incertitude l'écart-type de ces volumes. <var>V</var><sub>eq</sub> est corrigé par l'étalonnage de la burette ; son incertitude combine la burette et la dispersion des titrages. <var>u</var>(<var>m</var>) : résolution de la balance, 2 lectures (tare et pesée). <var>u</var>(<var>P</var>) = <var>a</var>/√3.",
       champs: [
         { nom: "masse", type: "nombre", libelle: "Masse pesée <var>m</var> (g)" },
         { nom: "resolutionBalance", type: "nombre", libelle: "Résolution de la balance <var>d</var> (g)", defaut: "0,0001" },

@@ -31,7 +31,7 @@ class OutilEtalonnageSolution extends Outil {
   }
 
   #choixEtalon() {
-    const label = creer("label", { classe: "champ-large", texte: "Acide étalon" });
+    const label = creer("label", { classe: "champ-large", texte: "Étalon" });
     const select = creer("select", { attributs: { name: "etalon" } });
     for (const [cle, etalon] of Object.entries(ETALONS)) {
       select.append(creer("option", { texte: `${etalon.nom} (M = ${f(etalon.masseMolaire)} g/mol)`, attributs: { value: cle } }));
@@ -63,21 +63,33 @@ class OutilEtalonnageSolution extends Outil {
 
   #afficher(etalonnage) {
     const k = 2;
-    const resultat = Nombre.formaterAvecIncertitude(etalonnage.concentration, k * etalonnage.incertitude);
+    const incertitude = etalonnage.incertitude;
+    const resultat = Nombre.formaterAvecIncertitude(etalonnage.concentration, k * incertitude);
+    const precis = (valeur) => Nombre.formaterPrecis(valeur);
+    const { acidites, masseMolaire } = etalonnage.etalon;
+
+    const calculs = [
+      Outil.ligneResultat(
+        "Cb",
+        `${acidites} × ${precis(etalonnage.masse)} × ${precis(etalonnage.purete)}/100 / ${precis(masseMolaire)} × ${precis(etalonnage.pipette.volume)} / ${precis(etalonnage.fiole.volume)} / ${precis(etalonnage.volumeEquivalence / 1000)}`,
+        `${resultat.valeur} mol/L`,
+      ),
+      Outil.ligneResultat("u(Cb)", `${f(etalonnage.incertitudeRelative * 100)} % × Cb`, `${f(incertitude)} mol/L`),
+      Outil.ligneResultat("U(Cb)", `${k} × u(Cb)`, `${resultat.incertitude} mol/L`),
+    ];
+
     const principal = creer("p", { classe: "resultat-mesure" });
     principal.append(
-      creer("span", { classe: "detail", texte: `Cb (k = ${k})` }),
-      creer("strong", { texte: `(${resultat.valeur} ± ${resultat.incertitude}) mol/L` }),
+      creer("span", { classe: "detail", texte: `Résultat (k = ${k})` }),
+      creer("strong", { texte: `Cb = (${resultat.valeur} ± ${resultat.incertitude}) mol/L` }),
     );
 
-    const precis = (valeur) => Nombre.formaterPrecis(valeur);
     const lignes = [
-      `u(Cb) / Cb = ${f(etalonnage.incertitudeRelative * 100)}\u00a0%`,
       `ρ(eau à θ) = ${precis(etalonnage.masseVolumique)} g/mL`,
       `Veq corrigé = ${precis(etalonnage.moyenneEquivalence)} × ${precis(etalonnage.burette.volume)} / ${precis(etalonnage.volumeBurette)} = ${precis(etalonnage.volumeEquivalence)} mL`,
     ].map((texte) => creer("p", { classe: "detail", texte }));
 
-    this.resultat.replaceChildren(principal, ...lignes, this.#tableauGrandeurs(etalonnage), this.#bilan(etalonnage));
+    this.resultat.replaceChildren(...calculs, principal, ...lignes, this.#tableauGrandeurs(etalonnage), this.#bilan(etalonnage));
   }
 
   #tableauGrandeurs(etalonnage) {
