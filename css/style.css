@@ -760,6 +760,14 @@ th {
 }
 
 /* Étalonnage d'une solution */
+.description-molecule {
+  margin: 0.4rem 0 0;
+  min-height: 1.4em;
+  font-family: var(--police-mono);
+  font-size: 0.88rem;
+  color: var(--discret);
+}
+
 .resultat-mesure {
   margin: 1.1rem 0 0.9rem;
   padding-top: 0.9rem;

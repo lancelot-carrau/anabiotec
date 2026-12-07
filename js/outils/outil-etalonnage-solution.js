@@ -30,14 +30,39 @@ class OutilEtalonnageSolution extends Outil {
     this.vider();
   }
 
+  // On tape un nom, un synonyme ou une formule : M (et z pour les étalons courants) se remplissent.
   #choixEtalon() {
-    const label = creer("label", { classe: "champ-large", texte: "Étalon" });
-    const select = creer("select", { attributs: { name: "etalon" } });
-    for (const [cle, etalon] of Object.entries(ETALONS)) {
-      select.append(creer("option", { texte: `${etalon.nom} (M = ${f(etalon.masseMolaire)} g/mol)`, attributs: { value: cle } }));
-    }
-    label.append(select);
-    return label;
+    const id = `${this.definition.id}-etalon`;
+    const bloc = creer("div", { classe: "champ-large champ-molecule" });
+    const champ = creer("input", { attributs: { id, type: "search", autocomplete: "off", spellcheck: "false", placeholder: "Nom ou formule : HPK, acide oxalique, Na2CO3…" } });
+    const liste = creer("ul", { classe: "suggestions", attributs: { id: `${id}-liste`, "aria-label": "Molécules trouvées" } });
+    const zone = creer("div", { classe: "recherche-champ" });
+    zone.append(champ, liste);
+    this.descriptionEtalon = creer("p", { classe: "description-molecule", attributs: { "aria-live": "polite" } });
+    bloc.append(creer("label", { texte: "Étalon", attributs: { for: id } }), zone, this.descriptionEtalon);
+
+    new ListeSuggestions(champ, liste, {
+      chercher: (texte) => Molecules.chercher(texte),
+      rendre: (molecule) => [
+        creer("span", { classe: "option-titre", texte: molecule.nom }),
+        creer("span", { classe: "option-page", texte: OutilEtalonnageSolution.#decrire(molecule) }),
+      ],
+      choisir: (molecule) => {
+        champ.value = molecule.nom === "Formule saisie" ? Formule.ecrire(molecule.formule) : molecule.nom;
+        this.descriptionEtalon.textContent = OutilEtalonnageSolution.#decrire(molecule);
+        const { elements } = this.formulaire;
+        elements.masseMolaire.value = Nombre.formaterPrecis(Number(molecule.masseMolaire.toFixed(2)));
+        elements.rapportStoechiometrique.value = Nombre.formaterPrecis(molecule.z ?? 1);
+        this.formulaire.dispatchEvent(new Event("input"));
+      },
+      messageVide: "Aucune molécule trouvée. Tapez sa formule brute (C8H5KO4) ou saisissez M à la main.",
+    });
+    return bloc;
+  }
+
+  static #decrire(molecule) {
+    const base = `${Formule.ecrire(molecule.formule)}, M = ${Nombre.formaterPrecis(Number(molecule.masseMolaire.toFixed(2)))} g/mol`;
+    return molecule.z ? `${base}, z = ${Nombre.formaterPrecis(molecule.z)} avec ${Formule.ecrire(molecule.titrant)}` : base;
   }
 
   calculer() {
@@ -52,7 +77,7 @@ class OutilEtalonnageSolution extends Outil {
 
   // null tant qu'un champ est vide : on attend la saisie plutôt que d'afficher une erreur.
   #lireChamps() {
-    const donnees = { etalon: this.formulaire.elements.etalon.value };
+    const donnees = {};
     for (const champ of this.definition.champs) {
       const valeur = LECTEURS_CHAMP[champ.type](this.formulaire.elements[champ.nom].value);
       if (valeur === null) return null;
@@ -66,12 +91,11 @@ class OutilEtalonnageSolution extends Outil {
     const incertitude = etalonnage.incertitude;
     const resultat = Nombre.formaterAvecIncertitude(etalonnage.concentration, k * incertitude);
     const precis = (valeur) => Nombre.formaterPrecis(valeur);
-    const { acidites, masseMolaire } = etalonnage.etalon;
 
     const calculs = [
       Outil.ligneResultat(
         "Cb",
-        `${acidites} × ${precis(etalonnage.masse)} × ${precis(etalonnage.purete)}/100 / ${precis(masseMolaire)} × ${precis(etalonnage.pipette.volume)} / ${precis(etalonnage.fiole.volume)} / ${precis(etalonnage.volumeEquivalence / 1000)}`,
+        `${precis(etalonnage.rapportStoechiometrique)} × ${precis(etalonnage.masse)} × ${precis(etalonnage.purete)}/100 / ${precis(etalonnage.masseMolaire)} × ${precis(etalonnage.pipette.volume)} / ${precis(etalonnage.fiole.volume)} / ${precis(etalonnage.volumeEquivalence / 1000)}`,
         `${resultat.valeur} mol/L`,
       ),
       Outil.ligneResultat("u(Cb)", `${f(etalonnage.incertitudeRelative * 100)} % × Cb`, `${f(incertitude)} mol/L`),

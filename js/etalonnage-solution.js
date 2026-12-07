@@ -1,12 +1,5 @@
 // Concentration d'une solution, étalonnée par titrage d'un étalon pesé, avec bilan d'incertitude.
 
-// acidites : nombre d'ions H+ cédés par molécule, donc mol de réactif titrant par mol d'étalon.
-const ETALONS = {
-  hpk: { nom: "Hydrogénophtalate de potassium (HPK)", masseMolaire: 204.22, acidites: 1 },
-  oxalique: { nom: "Acide oxalique dihydraté", masseMolaire: 126.07, acidites: 2 },
-  sulfamique: { nom: "Acide sulfamique", masseMolaire: 97.09, acidites: 1 },
-};
-
 const Eau = {
   // Masse volumique de l'eau en g/mL, formule de Tanaka et al. (Metrologia, 2001), valable de 0 à 40 °C.
   masseVolumique(temperature) {
@@ -36,9 +29,11 @@ class VerrerieEtalonnee {
 }
 
 class EtalonnageSolution {
-  constructor({ etalon, masse, purete, resolutionBalance, demiEtenduePurete, temperature, peseesFiole, peseesPipette, peseesBurette, volumeBurette, volumesEquivalence }) {
-    this.etalon = ETALONS[etalon];
-    if (!this.etalon) throw new Error(`Étalon inconnu : ${etalon}.`);
+  constructor({ masseMolaire, rapportStoechiometrique, masse, purete, resolutionBalance, demiEtenduePurete, temperature, peseesFiole, peseesPipette, peseesBurette, volumeBurette, volumesEquivalence }) {
+    exigerNonNul(masseMolaire, "La masse molaire M de l'étalon");
+    exigerNonNul(rapportStoechiometrique, "Le rapport stœchiométrique z");
+    this.masseMolaire = masseMolaire;
+    this.rapportStoechiometrique = rapportStoechiometrique;
     if (purete <= 0 || purete > 100) throw new Error("La pureté P doit être comprise entre 0 et 100 %.");
     exigerNonNul(masse, "La masse pesée m");
     exigerNonNul(volumeBurette, "Le volume délivré par la burette lors de l'étalonnage");
@@ -69,12 +64,12 @@ class EtalonnageSolution {
     return this.moyenneEquivalence * this.facteurBurette;
   }
 
-  // Cb = z × (m × P/100 / M) × (Va / V) / Veq, volumes en mL
+  // Cb = z × (m × P/100 / M) × (Va / V) / Veq, volumes en mL ; z = mol de solution titrante par mol d'étalon
   get concentration() {
-    const quantiteEtalon = (this.masse * this.purete) / 100 / this.etalon.masseMolaire;
+    const quantiteEtalon = (this.masse * this.purete) / 100 / this.masseMolaire;
     const quantitePrelevee = (quantiteEtalon * this.pipette.volume) / this.fiole.volume;
     exigerNonNul(this.volumeEquivalence, "Le volume à l'équivalence");
-    return (this.etalon.acidites * quantitePrelevee) / (this.volumeEquivalence / 1000);
+    return (this.rapportStoechiometrique * quantitePrelevee) / (this.volumeEquivalence / 1000);
   }
 
   // Burette : répétabilité de l'étalonnage + dispersion des titrages (type A sur la moyenne).

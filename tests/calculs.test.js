@@ -6,11 +6,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const contexte = vm.createContext({});
-for (const fichier of ["nombre.js", "tables-critiques.js", "calculs.js", "etalonnage-solution.js"]) {
+for (const fichier of ["nombre.js", "texte.js", "tables-critiques.js", "calculs.js", "chimie.js", "etalonnage-solution.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", fichier), "utf8"), contexte);
 }
-const { Nombre, Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie, Eau, EtalonnageSolution } = vm.runInContext(
-  "({ Nombre, Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie, Eau, EtalonnageSolution })",
+const { Nombre, Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie, Eau, EtalonnageSolution, Formule, Molecules } = vm.runInContext(
+  "({ Nombre, Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie, Eau, EtalonnageSolution, Formule, Molecules })",
   contexte,
 );
 
@@ -216,7 +216,8 @@ test("chaque page et chaque outil du catalogue a un identifiant unique", () => {
 });
 
 const ETALONNAGE_SOLUTION = {
-  etalon: "hpk",
+  masseMolaire: 204.22,
+  rapportStoechiometrique: 1,
   masse: 1.0236,
   purete: 99.9,
   resolutionBalance: 0.0001,
@@ -253,4 +254,25 @@ test("un résultat s'écrit avec U à deux chiffres significatifs", () => {
   const { valeur, incertitude } = Nombre.formaterAvecIncertitude(0.0990412, 0.000654);
   assert.equal(valeur, "0,09904");
   assert.equal(incertitude, "0,00065");
+});
+
+test("masse molaire calculée depuis la formule brute, hydrates et parenthèses compris", () => {
+  proche(Formule.masseMolaire("C8H5KO4"), 204.222, 1e-9);
+  proche(Formule.masseMolaire("CuSO4·5H2O"), 249.677, 1e-9);
+  proche(Formule.masseMolaire("CuSO4.5H2O"), 249.677, 1e-9);
+  proche(Formule.masseMolaire("Ca(OH)2"), 74.092, 1e-9);
+  proche(Formule.masseMolaire("Fe(NH4)2(SO4)2·6H2O"), 392.125, 1e-9);
+  assert.throws(() => Formule.masseMolaire("Xy2"), /élément connu/);
+  assert.equal(Formule.essayer("acide"), null);
+  assert.equal(Formule.ecrire("CuSO4.5H2O"), "CuSO₄·5H₂O");
+});
+
+test("recherche de molécules par nom, synonyme ou formule", () => {
+  assert.equal(Molecules.chercher("hpk")[0].formule, "C8H5KO4");
+  assert.equal(Molecules.chercher("acide oxal")[0].nom, "Acide oxalique dihydraté");
+  assert.equal(Molecules.chercher("C8H5KO4")[0].nom, "Hydrogénophtalate de potassium");
+  const libre = Molecules.chercher("C10H8");
+  assert.equal(libre.at(-1).nom, "Formule saisie");
+  proche(libre.at(-1).masseMolaire, 128.174, 1e-9);
+  assert.deepEqual([...Molecules.chercher("zzz")], []);
 });

@@ -1,12 +1,3 @@
-const normaliser = (texte) =>
-  texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-// Mots d'un texte normalisé : « écart-type » donne « ecart » et « type ».
-const mots = (texte) => normaliser(texte).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-// Un terme correspond s'il commence un des mots : « b » trouve « biais », pas « ordonnée ».
-const commenceUnMot = (listeMots, terme) => listeMots.some((mot) => mot.startsWith(terme));
-
 const lienOutil = (page, outil) => `#/${page.id}/${outil.id}`;
 
 // Va vers un lien interne, même si c'est déjà l'adresse courante (pour remontrer l'outil).
@@ -69,14 +60,11 @@ class MenuDeroulant {
   }
 }
 
-// Champ de recherche avec liste de suggestions (motif ARIA combobox).
+// Recherche d'un calcul dans tout le site.
 class Recherche {
   static MAX_RESULTATS = 8;
 
   constructor(champ, liste, pages) {
-    this.champ = champ;
-    this.liste = liste;
-    this.actif = -1;
     this.index = pages.flatMap((page) =>
       page.outils.map((outil) => ({
         titre: outil.titre,
@@ -86,73 +74,26 @@ class Recherche {
         motsTexte: mots(`${outil.titre} ${outil.motsCles} ${page.titre}`),
       })),
     );
-    champ.addEventListener("input", () => this.#chercher());
-    champ.addEventListener("focus", () => this.#chercher());
-    champ.addEventListener("keydown", (e) => this.#clavier(e));
-    champ.addEventListener("blur", () => setTimeout(() => this.#fermer(), 150));
+    new ListeSuggestions(champ, liste, {
+      chercher: (texte) => this.#chercher(texte),
+      rendre: (resultat) => [creer("span", { classe: "option-titre", texte: resultat.titre }), creer("span", { classe: "option-page", texte: resultat.page })],
+      choisir: (resultat) => {
+        champ.value = "";
+        allerA(resultat.lien);
+      },
+      messageVide: "Aucun calcul ne correspond. Essayez « biais », « LQ » ou « type B ».",
+    });
   }
 
-  #chercher() {
-    const termes = mots(this.champ.value);
-    if (termes.length === 0) return this.#fermer();
-    this.resultats = this.index
+  #chercher(texte) {
+    const termes = mots(texte);
+    return this.index
       .filter((entree) => termes.every((terme) => commenceUnMot(entree.motsTexte, terme)))
       .sort((a, b) => this.#pertinence(b, termes) - this.#pertinence(a, termes))
       .slice(0, Recherche.MAX_RESULTATS);
-    this.actif = this.resultats.length > 0 ? 0 : -1;
-    this.#afficher();
   }
 
   #pertinence(entree, termes) {
     return termes.filter((terme) => commenceUnMot(entree.motsTitre, terme)).length;
-  }
-
-  #afficher() {
-    this.liste.replaceChildren();
-    if (this.resultats.length === 0) {
-      this.liste.append(creer("li", { classe: "aucun", texte: "Aucun calcul ne correspond. Essayez « biais », « LQ » ou « type B »." }));
-    }
-    this.resultats.forEach((resultat, i) => {
-      const option = creer("li", {
-        attributs: { role: "option", id: `${this.liste.id}-${i}`, "aria-selected": String(i === this.actif) },
-      });
-      option.append(creer("span", { classe: "option-titre", texte: resultat.titre }), creer("span", { classe: "option-page", texte: resultat.page }));
-      option.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        this.#aller(resultat);
-      });
-      this.liste.append(option);
-    });
-    this.liste.hidden = false;
-    this.champ.setAttribute("aria-expanded", "true");
-    if (this.actif >= 0) this.champ.setAttribute("aria-activedescendant", `${this.liste.id}-${this.actif}`);
-    else this.champ.removeAttribute("aria-activedescendant");
-  }
-
-  #clavier(e) {
-    if (this.liste.hidden || !this.resultats?.length) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const pas = e.key === "ArrowDown" ? 1 : -1;
-      this.actif = (this.actif + pas + this.resultats.length) % this.resultats.length;
-      this.#afficher();
-    } else if (e.key === "Enter" && this.actif >= 0) {
-      e.preventDefault();
-      this.#aller(this.resultats[this.actif]);
-    } else if (e.key === "Escape") {
-      this.#fermer();
-    }
-  }
-
-  #aller(resultat) {
-    this.champ.value = "";
-    this.#fermer();
-    allerA(resultat.lien);
-  }
-
-  #fermer() {
-    this.liste.hidden = true;
-    this.champ.setAttribute("aria-expanded", "false");
-    this.champ.removeAttribute("aria-activedescendant");
   }
 }
