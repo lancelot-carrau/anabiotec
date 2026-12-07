@@ -1,3 +1,19 @@
+const FORMULE_LECTURES = M.formule(
+  M.ligne(M.i("u"), M.parentheses(M.ligne(M.i("n"), M.t(" lectures")))), M.o("="), M.racine(M.i("n")), M.o("×"), M.i("u"),
+);
+
+// u pour une lecture, puis pour n lectures (√n × u) quand la grandeur est lue plusieurs fois.
+function resultatsLectures(uneLecture, detail) {
+  return [
+    { nom: "u (1 lecture)", calcul: uneLecture, detail },
+    {
+      nom: "u (n lectures)",
+      calcul: (v) => (v.lectures === 1 ? null : Incertitudes.pourLectures(uneLecture(v), v.lectures)),
+      detail: (v) => `√${f(v.lectures)} × ${f(uneLecture(v))}`,
+    },
+  ];
+}
+
 const PAGE_INCERTITUDE = {
   id: "incertitude",
   titre: "Incertitude de mesure",
@@ -59,77 +75,65 @@ const PAGE_INCERTITUDE = {
       type: "formule",
       titre: "Type B : certificat d'étalonnage",
       motsCles: "incertitude élargie U facteur k certificat",
-      formules: [M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.i("U"), M.i("k")))],
+      formules: [M.formule(M.i("u"), M.o("="), M.fraction(M.i("U"), M.i("k"))), FORMULE_LECTURES],
       aide: "Le certificat donne l'incertitude élargie <var>U</var> et son facteur <var>k</var> (souvent <var>k</var> = 2). <var>n</var> : nombre de lectures de l'instrument.",
       champs: [
         { nom: "incertitudeElargie", libelle: "Incertitude élargie <var>U</var>" },
         { nom: "k", libelle: "Facteur d'élargissement <var>k</var>", defaut: "2" },
         { nom: "lectures", libelle: "Nombre de lectures <var>n</var>", defaut: "1" },
       ],
-      resultats: [
-        {
-          nom: "u",
-          calcul: (v) => Incertitudes.certificat(v.incertitudeElargie, v.k, v.lectures),
-          detail: (v) => `√${f(v.lectures)} × ${f(v.incertitudeElargie)} / ${f(v.k)}`,
-        },
-      ],
+      resultats: resultatsLectures(
+        (v) => Incertitudes.certificat(v.incertitudeElargie, v.k),
+        (v) => `${f(v.incertitudeElargie)} / ${f(v.k)}`,
+      ),
     },
     {
       id: "verrerie",
       type: "formule",
       titre: "Type B : tolérance de la verrerie",
       motsCles: "pipette fiole burette tolérance t racine 6 loi triangulaire",
-      formules: [M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.i("t"), M.racine(M.n(6))))],
+      formules: [M.formule(M.i("u"), M.o("="), M.fraction(M.i("t"), M.racine(M.n(6)))), FORMULE_LECTURES],
       aide: "Tolérance ± <var>t</var> gravée sur la pipette ou la fiole (par exemple ± 0,03 mL). <var>n</var> : nombre de lectures ; une pipette utilisée deux fois compte 2.",
       champs: [
         { nom: "tolerance", libelle: "Tolérance <var>t</var>" },
         { nom: "lectures", libelle: "Nombre de lectures <var>n</var>", defaut: "1" },
       ],
-      resultats: [
-        {
-          nom: "u",
-          calcul: (v) => Incertitudes.toleranceVerrerie(v.tolerance, v.lectures),
-          detail: (v) => `√${f(v.lectures)} × ${f(v.tolerance)} / √6`,
-        },
-      ],
+      resultats: resultatsLectures(
+        (v) => Incertitudes.toleranceVerrerie(v.tolerance),
+        (v) => `${f(v.tolerance)} / √6`,
+      ),
     },
     {
       id: "rectangulaire",
       type: "formule",
       titre: "Type B : limites ± a sans autre information",
       motsCles: "demi-étendue a racine 3 loi rectangulaire uniforme",
-      formules: [M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.i("a"), M.racine(M.n(3))))],
+      formules: [M.formule(M.i("u"), M.o("="), M.fraction(M.i("a"), M.racine(M.n(3)))), FORMULE_LECTURES],
       aide: "<var>n</var> : nombre de lectures. Une burette se lit deux fois (zéro puis volume versé) : <var>n</var> = 2.",
       champs: [
         { nom: "demiEtendue", libelle: "Demi-étendue <var>a</var>" },
         { nom: "lectures", libelle: "Nombre de lectures <var>n</var>", defaut: "1" },
       ],
-      resultats: [
-        {
-          nom: "u",
-          calcul: (v) => Incertitudes.limitesRectangulaires(v.demiEtendue, v.lectures),
-          detail: (v) => `√${f(v.lectures)} × ${f(v.demiEtendue)} / √3`,
-        },
-      ],
+      resultats: resultatsLectures(
+        (v) => Incertitudes.limitesRectangulaires(v.demiEtendue),
+        (v) => `${f(v.demiEtendue)} / √3`,
+      ),
     },
     {
       id: "resolution",
       type: "formule",
       titre: "Type B : résolution d'un afficheur",
       motsCles: "balance afficheur numérique résolution d racine 12 graduation",
-      formules: [M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.i("d"), M.racine(M.n(12))))],
+      formules: [M.formule(M.i("u"), M.o("="), M.fraction(M.i("d"), M.racine(M.n(12)))), FORMULE_LECTURES],
       aide: "<var>d</var> : le plus petit écart affiché (0,1 mg pour une balance qui affiche 12,3456 g). <var>n</var> : nombre de lectures ; une pesée avec tare compte 2 lectures.",
       champs: [
         { nom: "pas", libelle: "Résolution <var>d</var>" },
         { nom: "lectures", libelle: "Nombre de lectures <var>n</var>", defaut: "1" },
       ],
-      resultats: [
-        {
-          nom: "u",
-          calcul: (v) => Incertitudes.resolution(v.pas, v.lectures),
-          detail: (v) => `√${f(v.lectures)} × ${f(v.pas)} / √12`,
-        },
-      ],
+      resultats: resultatsLectures(
+        (v) => Incertitudes.resolution(v.pas),
+        (v) => `${f(v.pas)} / √12`,
+      ),
     },
     {
       id: "temperature",
@@ -137,8 +141,9 @@ const PAGE_INCERTITUDE = {
       titre: "Type B : écart de température",
       motsCles: "température dilatation beta volume delta thêta",
       formules: [
-        M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.ligne(M.i("β"), M.o("×"), M.i("V"), M.o("×"), M.i("Δθ")), M.racine(M.n(3)))),
+        M.formule(M.i("u"), M.o("="), M.fraction(M.ligne(M.i("β"), M.o("×"), M.i("V"), M.o("×"), M.i("Δθ")), M.racine(M.n(3)))),
         M.formule(M.i("Δθ"), M.o("="), M.indice(M.i("θ"), M.t("haute")), M.o("−"), M.indice(M.i("θ"), M.t("basse"))),
+        FORMULE_LECTURES,
       ],
       aide: "<var>β</var> : coefficient de dilatation du liquide en °C⁻¹ (eau : 0,00021 ou 2,1e-4). Le résultat est dans l'unité de <var>V</var>. <var>n</var> : nombre de lectures.",
       champs: [
@@ -155,11 +160,10 @@ const PAGE_INCERTITUDE = {
           calcul: (v) => Incertitudes.ecartTemperature(v.temperatureHaute, v.temperatureBasse),
           detail: (v) => `${f(v.temperatureHaute)} − ${f(v.temperatureBasse)}`,
         },
-        {
-          nom: "u",
-          calcul: (v) => Incertitudes.temperature(v.beta, v.volume, v.temperatureHaute, v.temperatureBasse, v.lectures),
-          detail: (v) => `√${f(v.lectures)} × ${f(v.beta)} × ${f(v.volume)} × ${f(Incertitudes.ecartTemperature(v.temperatureHaute, v.temperatureBasse))} / √3`,
-        },
+        ...resultatsLectures(
+          (v) => Incertitudes.temperature(v.beta, v.volume, v.temperatureHaute, v.temperatureBasse),
+          (v) => `${f(v.beta)} × ${f(v.volume)} × ${f(Incertitudes.ecartTemperature(v.temperatureHaute, v.temperatureBasse))} / √3`,
+        ),
       ],
     },
     {
@@ -170,9 +174,9 @@ const PAGE_INCERTITUDE = {
       motsCles: "composée somme différence variance addition soustraction uc",
       source: "composee-additive",
       formules: [
-        M.formule(M.uc, M.o("="), M.racine(M.exposant(M.u(M.indice(M.i("x"), M.n(1))), M.n(2)), M.o("+"), M.exposant(M.u(M.indice(M.i("x"), M.n(2))), M.n(2)), M.o("+"), M.exposant(M.u(M.indice(M.i("x"), M.n(3))), M.n(2)), M.o("+"), M.o("…"))),
+        M.formule(M.uc, M.o("="), M.racine(...[1, 2, 3].flatMap((i) => [M.indice(M.i("n"), M.n(i)), M.o("×"), M.exposant(M.u(M.indice(M.i("x"), M.n(i))), M.n(2)), M.o("+")]), M.o("…"))),
       ],
-      aide: "Pour un résultat obtenu par sommes ou différences (y = x₁ + x₂ − x₃…). On additionne les variances.",
+      aide: "Pour un résultat obtenu par sommes ou différences (y = x₁ + x₂ − x₃…). On additionne les variances. <var>u(x<sub>i</sub>)</var> : incertitude d'une seule lecture ; <var>n<sub>i</sub></var> : nombre de lectures de cette source.",
     },
     {
       id: "composee-multiplicative",
@@ -185,13 +189,15 @@ const PAGE_INCERTITUDE = {
         M.formule(
           M.fraction(M.uc, M.i("y")), M.o("="),
           M.racine(
-            M.exposant(M.parentheses(M.fraction(M.u(M.indice(M.i("x"), M.n(1))), M.indice(M.i("x"), M.n(1)))), M.n(2)), M.o("+"),
-            M.exposant(M.parentheses(M.fraction(M.u(M.indice(M.i("x"), M.n(2))), M.indice(M.i("x"), M.n(2)))), M.n(2)), M.o("+"),
-            M.exposant(M.parentheses(M.fraction(M.u(M.indice(M.i("x"), M.n(3))), M.indice(M.i("x"), M.n(3)))), M.n(2)), M.o("+"), M.o("…"),
+            ...[1, 2, 3].flatMap((i) => [
+              M.indice(M.i("n"), M.n(i)), M.o("×"),
+              M.exposant(M.parentheses(M.fraction(M.u(M.indice(M.i("x"), M.n(i))), M.indice(M.i("x"), M.n(i)))), M.n(2)), M.o("+"),
+            ]),
+            M.o("…"),
           ),
         ),
       ],
-      aide: "Pour un résultat obtenu par produits ou quotients (y = x₁ × x₂ / x₃…). On additionne les variances relatives.",
+      aide: "Pour un résultat obtenu par produits ou quotients (y = x₁ × x₂ / x₃…). On additionne les variances relatives. <var>n<sub>i</sub></var> : nombre de lectures de la source.",
     },
     {
       id: "elargie",

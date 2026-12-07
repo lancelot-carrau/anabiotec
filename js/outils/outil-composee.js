@@ -1,12 +1,16 @@
+// Une colonne avec un défaut est pré-remplie et ne compte pas pour savoir si la ligne est entamée.
+const COLONNE_LECTURES = { nom: "lectures", libelle: "Lectures n<sub>i</sub>", defaut: "1" };
+
 // Colonnes de saisie selon le modèle : l'additif n'a besoin que de u(xi).
 const MODELES_COMPOSEE = {
   additif: {
-    colonnes: [{ nom: "incertitude", libelle: "u(x<sub>i</sub>)" }],
+    colonnes: [{ nom: "incertitude", libelle: "u(x<sub>i</sub>) d'une lecture" }, COLONNE_LECTURES],
   },
   multiplicatif: {
     colonnes: [
       { nom: "valeur", libelle: "Valeur x<sub>i</sub>" },
-      { nom: "incertitude", libelle: "u(x<sub>i</sub>)" },
+      { nom: "incertitude", libelle: "u(x<sub>i</sub>) d'une lecture" },
+      COLONNE_LECTURES,
     ],
   },
 };
@@ -50,9 +54,11 @@ class OutilComposee extends Outil {
     ligne.append(nom);
     for (const colonne of this.modele.colonnes) {
       const cellule = creer("td");
-      cellule.append(creer("input", {
+      const entree = creer("input", {
         attributs: { "data-colonne": colonne.nom, inputmode: "decimal", autocomplete: "off", "aria-label": `${colonne.libelle.replace(/<[^>]+>/g, "")}, source ${numero}` },
-      }));
+      });
+      if (colonne.defaut) entree.value = colonne.defaut;
+      cellule.append(entree);
       ligne.append(cellule);
     }
     const retirer = creer("button", { classe: "retirer", texte: "×", attributs: { type: "button", "aria-label": `Retirer la source ${numero}` } });
@@ -81,14 +87,29 @@ class OutilComposee extends Outil {
   #lireSources() {
     const sources = [];
     [...this.corps.rows].forEach((ligne, index) => {
-      const entrees = [...ligne.querySelectorAll("[data-colonne]")];
-      const valeurs = Object.fromEntries(entrees.map((e) => [e.dataset.colonne, Nombre.lire(e.value)]));
-      const remplies = Object.values(valeurs).filter((v) => v !== null).length;
+      const valeurs = {};
+      let remplies = 0;
+      let obligatoires = 0;
+      for (const colonne of this.modele.colonnes) {
+        const valeur = Nombre.lire(ligne.querySelector(`[data-colonne="${colonne.nom}"]`).value);
+        if (colonne.defaut) {
+          valeurs[colonne.nom] = valeur ?? Nombre.lire(colonne.defaut);
+          continue;
+        }
+        obligatoires++;
+        if (valeur !== null) remplies++;
+        valeurs[colonne.nom] = valeur;
+      }
       if (remplies === 0) return;
-      if (remplies < entrees.length) throw new Error(`Ligne ${index + 1} : complétez toutes les valeurs.`);
+      if (remplies < obligatoires) throw new Error(`Ligne ${index + 1} : complétez toutes les valeurs.`);
       sources.push(valeurs);
     });
     return sources;
+  }
+
+  // « 2 × 0,03² » si la source est lue deux fois, « 0,03² » sinon.
+  static #terme(lectures, carre) {
+    return lectures === 1 ? carre : `${f(lectures)} × ${carre}`;
   }
 
   #afficher(sources) {
@@ -97,16 +118,15 @@ class OutilComposee extends Outil {
   }
 
   #afficherAdditif(sources) {
-    const incertitudes = sources.map((s) => s.incertitude);
-    const uc = Incertitudes.composeeAdditive(incertitudes);
-    const detail = `√(${incertitudes.map((u) => `${f(u)}²`).join(" + ")})`;
+    const uc = Incertitudes.composeeAdditive(sources);
+    const detail = `√(${sources.map((s) => OutilComposee.#terme(s.lectures, `${f(s.incertitude)}²`)).join(" + ")})`;
     this.resultat.replaceChildren(Outil.ligneResultat("uc(y)", detail, f(uc)));
     this.sources.publier(this.definition.source, { incertitudeComposee: uc });
   }
 
   #afficherMultiplicatif(sources) {
     const relative = Incertitudes.composeeRelative(sources);
-    const detail = `√(${sources.map((s) => `(${f(s.incertitude)} / ${f(s.valeur)})²`).join(" + ")})`;
+    const detail = `√(${sources.map((s) => OutilComposee.#terme(s.lectures, `(${f(s.incertitude)} / ${f(s.valeur)})²`)).join(" + ")})`;
     const lignes = [
       Outil.ligneResultat("uc(y) / y", detail, f(relative)),
       Outil.ligneResultat("uc(y) / y × 100", null, `${f(relative * 100)} %`),

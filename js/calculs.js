@@ -151,55 +151,57 @@ const Incertitudes = {
     return ecartType / Math.sqrt(n);
   },
 
-  // Chaque lecture (zéro et fin d'une burette, tare et pesée, pipette utilisée deux fois)
-  // apporte la même incertitude indépendante : elles s'additionnent en variance, d'où √n.
-  certificat(incertitudeElargie, k, lectures = 1) {
+  certificat(incertitudeElargie, k) {
     exigerNonNul(k, "Le facteur d'élargissement k");
-    return (this.facteurLectures(lectures) * incertitudeElargie) / k;
+    return incertitudeElargie / k;
   },
 
   // Loi triangulaire
-  toleranceVerrerie(tolerance, lectures = 1) {
-    return (this.facteurLectures(lectures) * tolerance) / Math.sqrt(6);
+  toleranceVerrerie(tolerance) {
+    return tolerance / Math.sqrt(6);
   },
 
   // Loi rectangulaire
-  limitesRectangulaires(demiEtendue, lectures = 1) {
-    return (this.facteurLectures(lectures) * demiEtendue) / Math.sqrt(3);
+  limitesRectangulaires(demiEtendue) {
+    return demiEtendue / Math.sqrt(3);
   },
 
-  resolution(pas, lectures = 1) {
-    return (this.facteurLectures(lectures) * pas) / Math.sqrt(12);
+  resolution(pas) {
+    return pas / Math.sqrt(12);
   },
 
-  facteurLectures(lectures) {
+  // Chaque lecture (zéro et fin d'une burette, tare et pesée, pipette utilisée deux fois)
+  // apporte la même incertitude indépendante : sa variance compte n fois, d'où √n × u.
+  pourLectures(incertitude, lectures) {
     exigerEntierPositif(lectures, "Le nombre de lectures");
-    return Math.sqrt(lectures);
+    return Math.sqrt(lectures) * incertitude;
   },
 
   ecartTemperature(temperatureHaute, temperatureBasse) {
     return Math.abs(temperatureHaute - temperatureBasse);
   },
 
-  // u = √n × β × V × Δθ / √3
-  temperature(coefficientDilatation, volume, temperatureHaute, temperatureBasse, lectures = 1) {
+  // u = β × V × Δθ / √3
+  temperature(coefficientDilatation, volume, temperatureHaute, temperatureBasse) {
     const ecart = this.ecartTemperature(temperatureHaute, temperatureBasse);
-    return (this.facteurLectures(lectures) * coefficientDilatation * volume * ecart) / Math.sqrt(3);
+    return (coefficientDilatation * volume * ecart) / Math.sqrt(3);
   },
 
-  // Modèle additif (y = x1 + x2 − x3…) : uc(y) = √( Σ u(xi)² )
-  composeeAdditive(incertitudes) {
-    if (incertitudes.length === 0) throw new Error("Ajoutez au moins une source d'incertitude.");
-    return Math.sqrt(incertitudes.reduce((somme, u) => somme + u ** 2, 0));
+  // Modèle additif (y = x1 + x2 − x3…) : uc(y) = √( Σ ni × u(xi)² ), ni lectures de la source i
+  composeeAdditive(sources) {
+    if (sources.length === 0) throw new Error("Ajoutez au moins une source d'incertitude.");
+    return Math.sqrt(
+      sources.reduce((somme, { incertitude, lectures = 1 }) => somme + this.pourLectures(incertitude, lectures) ** 2, 0),
+    );
   },
 
-  // Modèle multiplicatif (y = x1 × x2 / x3…) : uc(y)/y = √( Σ (u(xi)/xi)² )
+  // Modèle multiplicatif (y = x1 × x2 / x3…) : uc(y)/y = √( Σ ni × (u(xi)/xi)² )
   composeeRelative(sources) {
     if (sources.length === 0) throw new Error("Ajoutez au moins une source d'incertitude.");
     return Math.sqrt(
-      sources.reduce((somme, { valeur, incertitude }) => {
+      sources.reduce((somme, { valeur, incertitude, lectures = 1 }) => {
         exigerNonNul(valeur, "Chaque valeur xi");
-        return somme + (incertitude / valeur) ** 2;
+        return somme + (this.pourLectures(incertitude, lectures) / valeur) ** 2;
       }, 0),
     );
   },

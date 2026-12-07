@@ -65,12 +65,6 @@ test("incertitudes de type B", () => {
   proche(Incertitudes.toleranceVerrerie(0.03), 0.03 / Math.sqrt(6));
   proche(Incertitudes.limitesRectangulaires(0.05), 0.05 / Math.sqrt(3));
   proche(Incertitudes.resolution(0.1), 0.1 / Math.sqrt(12));
-  proche(Incertitudes.resolution(0.1, 2), (Math.sqrt(2) * 0.1) / Math.sqrt(12));
-  proche(Incertitudes.limitesRectangulaires(0.05, 2), (Math.sqrt(2) * 0.05) / Math.sqrt(3));
-  assert.throws(() => Incertitudes.resolution(0.1, 1.5), /nombre de lectures/);
-  proche(Incertitudes.certificat(0.2, 2, 2), Math.sqrt(2) * 0.1);
-  proche(Incertitudes.toleranceVerrerie(0.03, 2), (Math.sqrt(2) * 0.03) / Math.sqrt(6));
-  proche(Incertitudes.temperature(2.1e-4, 100, 25, 15, 2), Math.sqrt(2) * Incertitudes.temperature(2.1e-4, 100, 25, 15));
 });
 
 test("incertitude liée à la température, quel que soit l'ordre des températures", () => {
@@ -80,7 +74,15 @@ test("incertitude liée à la température, quel que soit l'ordre des températu
 });
 
 test("incertitude composée, modèle additif", () => {
-  proche(Incertitudes.composeeAdditive([0.03, 0.04]), 0.05);
+  proche(Incertitudes.composeeAdditive([{ incertitude: 0.03 }, { incertitude: 0.04 }]), 0.05);
+});
+
+test("chaque lecture compte une fois dans la variance composée", () => {
+  proche(Incertitudes.pourLectures(0.1, 2), Math.sqrt(2) * 0.1);
+  assert.throws(() => Incertitudes.pourLectures(0.1, 1.5), /nombre de lectures/);
+  proche(Incertitudes.composeeAdditive([{ incertitude: 0.03, lectures: 2 }, { incertitude: 0.04 }]), Math.sqrt(2 * 0.03 ** 2 + 0.04 ** 2));
+  const relative = Incertitudes.composeeRelative([{ valeur: 10, incertitude: 0.3, lectures: 2 }]);
+  proche(relative, Math.sqrt(2) * 0.03);
 });
 
 test("incertitude composée, modèle multiplicatif (variance relative)", () => {
