@@ -65,6 +65,9 @@ test("incertitudes de type B", () => {
   proche(Incertitudes.toleranceVerrerie(0.03), 0.03 / Math.sqrt(6));
   proche(Incertitudes.limitesRectangulaires(0.05), 0.05 / Math.sqrt(3));
   proche(Incertitudes.resolution(0.1), 0.1 / Math.sqrt(12));
+  proche(Incertitudes.resolution(0.1, 2), (Math.sqrt(2) * 0.1) / Math.sqrt(12));
+  proche(Incertitudes.limitesRectangulaires(0.05, 2), (Math.sqrt(2) * 0.05) / Math.sqrt(3));
+  assert.throws(() => Incertitudes.resolution(0.1, 1.5), /nombre de lectures/);
 });
 
 test("incertitude liée à la température, quel que soit l'ordre des températures", () => {

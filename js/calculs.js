@@ -6,6 +6,12 @@ function exigerNonNul(valeur, nom) {
   }
 }
 
+function exigerEntierPositif(valeur, nom) {
+  if (!Number.isInteger(valeur) || valeur < 1) {
+    throw new Error(`${nom} doit être un entier supérieur ou égal à 1.`);
+  }
+}
+
 class Serie {
   constructor(valeurs) {
     if (valeurs.length < 2) {
@@ -141,9 +147,7 @@ const Indicateurs = {
 const Incertitudes = {
   // uA = s / √n
   typeA(ecartType, n) {
-    if (!Number.isInteger(n) || n < 1) {
-      throw new Error("Le nombre de mesures n doit être un entier supérieur ou égal à 1.");
-    }
+    exigerEntierPositif(n, "Le nombre de mesures n");
     return ecartType / Math.sqrt(n);
   },
 
@@ -157,13 +161,19 @@ const Incertitudes = {
     return tolerance / Math.sqrt(6);
   },
 
-  // Loi rectangulaire
-  limitesRectangulaires(demiEtendue) {
-    return demiEtendue / Math.sqrt(3);
+  // Loi rectangulaire. Chaque lecture (zéro et fin d'une burette, tare et pesée) apporte
+  // la même incertitude indépendante : elles s'additionnent en variance, d'où √n.
+  limitesRectangulaires(demiEtendue, lectures = 1) {
+    return (this.facteurLectures(lectures) * demiEtendue) / Math.sqrt(3);
   },
 
-  resolution(pas) {
-    return pas / Math.sqrt(12);
+  resolution(pas, lectures = 1) {
+    return (this.facteurLectures(lectures) * pas) / Math.sqrt(12);
+  },
+
+  facteurLectures(lectures) {
+    exigerEntierPositif(lectures, "Le nombre de lectures");
+    return Math.sqrt(lectures);
   },
 
   ecartTemperature(temperatureHaute, temperatureBasse) {
