@@ -151,18 +151,19 @@ const Incertitudes = {
     return ecartType / Math.sqrt(n);
   },
 
-  certificat(incertitudeElargie, k) {
+  // Chaque lecture (zéro et fin d'une burette, tare et pesée, pipette utilisée deux fois)
+  // apporte la même incertitude indépendante : elles s'additionnent en variance, d'où √n.
+  certificat(incertitudeElargie, k, lectures = 1) {
     exigerNonNul(k, "Le facteur d'élargissement k");
-    return incertitudeElargie / k;
+    return (this.facteurLectures(lectures) * incertitudeElargie) / k;
   },
 
   // Loi triangulaire
-  toleranceVerrerie(tolerance) {
-    return tolerance / Math.sqrt(6);
+  toleranceVerrerie(tolerance, lectures = 1) {
+    return (this.facteurLectures(lectures) * tolerance) / Math.sqrt(6);
   },
 
-  // Loi rectangulaire. Chaque lecture (zéro et fin d'une burette, tare et pesée) apporte
-  // la même incertitude indépendante : elles s'additionnent en variance, d'où √n.
+  // Loi rectangulaire
   limitesRectangulaires(demiEtendue, lectures = 1) {
     return (this.facteurLectures(lectures) * demiEtendue) / Math.sqrt(3);
   },
@@ -180,10 +181,10 @@ const Incertitudes = {
     return Math.abs(temperatureHaute - temperatureBasse);
   },
 
-  // u = β × V × Δθ / √3
-  temperature(coefficientDilatation, volume, temperatureHaute, temperatureBasse) {
+  // u = √n × β × V × Δθ / √3
+  temperature(coefficientDilatation, volume, temperatureHaute, temperatureBasse, lectures = 1) {
     const ecart = this.ecartTemperature(temperatureHaute, temperatureBasse);
-    return (coefficientDilatation * volume * ecart) / Math.sqrt(3);
+    return (this.facteurLectures(lectures) * coefficientDilatation * volume * ecart) / Math.sqrt(3);
   },
 
   // Modèle additif (y = x1 + x2 − x3…) : uc(y) = √( Σ u(xi)² )

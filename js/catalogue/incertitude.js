@@ -59,17 +59,18 @@ const PAGE_INCERTITUDE = {
       type: "formule",
       titre: "Type B : certificat d'étalonnage",
       motsCles: "incertitude élargie U facteur k certificat",
-      formules: [M.formule(M.i("u"), M.o("="), M.fraction(M.i("U"), M.i("k")))],
-      aide: "Le certificat donne l'incertitude élargie <var>U</var> et son facteur <var>k</var> (souvent <var>k</var> = 2).",
+      formules: [M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.i("U"), M.i("k")))],
+      aide: "Le certificat donne l'incertitude élargie <var>U</var> et son facteur <var>k</var> (souvent <var>k</var> = 2). <var>n</var> : nombre de lectures de l'instrument.",
       champs: [
         { nom: "incertitudeElargie", libelle: "Incertitude élargie <var>U</var>" },
         { nom: "k", libelle: "Facteur d'élargissement <var>k</var>", defaut: "2" },
+        { nom: "lectures", libelle: "Nombre de lectures <var>n</var>", defaut: "1" },
       ],
       resultats: [
         {
           nom: "u",
-          calcul: (v) => Incertitudes.certificat(v.incertitudeElargie, v.k),
-          detail: (v) => `${f(v.incertitudeElargie)} / ${f(v.k)}`,
+          calcul: (v) => Incertitudes.certificat(v.incertitudeElargie, v.k, v.lectures),
+          detail: (v) => `√${f(v.lectures)} × ${f(v.incertitudeElargie)} / ${f(v.k)}`,
         },
       ],
     },
@@ -78,14 +79,17 @@ const PAGE_INCERTITUDE = {
       type: "formule",
       titre: "Type B : tolérance de la verrerie",
       motsCles: "pipette fiole burette tolérance t racine 6 loi triangulaire",
-      formules: [M.formule(M.i("u"), M.o("="), M.fraction(M.i("t"), M.racine(M.n(6))))],
-      aide: "Tolérance ± <var>t</var> gravée sur la pipette ou la fiole (par exemple ± 0,03 mL).",
-      champs: [{ nom: "tolerance", libelle: "Tolérance <var>t</var>" }],
+      formules: [M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.i("t"), M.racine(M.n(6))))],
+      aide: "Tolérance ± <var>t</var> gravée sur la pipette ou la fiole (par exemple ± 0,03 mL). <var>n</var> : nombre de lectures ; une pipette utilisée deux fois compte 2.",
+      champs: [
+        { nom: "tolerance", libelle: "Tolérance <var>t</var>" },
+        { nom: "lectures", libelle: "Nombre de lectures <var>n</var>", defaut: "1" },
+      ],
       resultats: [
         {
           nom: "u",
-          calcul: (v) => Incertitudes.toleranceVerrerie(v.tolerance),
-          detail: (v) => `${f(v.tolerance)} / √6`,
+          calcul: (v) => Incertitudes.toleranceVerrerie(v.tolerance, v.lectures),
+          detail: (v) => `√${f(v.lectures)} × ${f(v.tolerance)} / √6`,
         },
       ],
     },
@@ -133,15 +137,16 @@ const PAGE_INCERTITUDE = {
       titre: "Type B : écart de température",
       motsCles: "température dilatation beta volume delta thêta",
       formules: [
-        M.formule(M.i("u"), M.o("="), M.fraction(M.ligne(M.i("β"), M.o("×"), M.i("V"), M.o("×"), M.i("Δθ")), M.racine(M.n(3)))),
+        M.formule(M.i("u"), M.o("="), M.racine(M.i("n")), M.o("×"), M.fraction(M.ligne(M.i("β"), M.o("×"), M.i("V"), M.o("×"), M.i("Δθ")), M.racine(M.n(3)))),
         M.formule(M.i("Δθ"), M.o("="), M.indice(M.i("θ"), M.t("haute")), M.o("−"), M.indice(M.i("θ"), M.t("basse"))),
       ],
-      aide: "<var>β</var> : coefficient de dilatation du liquide en °C⁻¹ (eau : 0,00021 ou 2,1e-4). Le résultat est dans l'unité de <var>V</var>.",
+      aide: "<var>β</var> : coefficient de dilatation du liquide en °C⁻¹ (eau : 0,00021 ou 2,1e-4). Le résultat est dans l'unité de <var>V</var>. <var>n</var> : nombre de lectures.",
       champs: [
         { nom: "beta", libelle: "Coefficient <var>β</var>" },
         { nom: "volume", libelle: "Volume <var>V</var>" },
         { nom: "temperatureHaute", libelle: "Température la plus haute (°C)" },
         { nom: "temperatureBasse", libelle: "Température la plus basse (°C)" },
+        { nom: "lectures", libelle: "Nombre de lectures <var>n</var>", defaut: "1" },
       ],
       resultats: [
         {
@@ -152,8 +157,8 @@ const PAGE_INCERTITUDE = {
         },
         {
           nom: "u",
-          calcul: (v) => Incertitudes.temperature(v.beta, v.volume, v.temperatureHaute, v.temperatureBasse),
-          detail: (v) => `${f(v.beta)} × ${f(v.volume)} × ${f(Incertitudes.ecartTemperature(v.temperatureHaute, v.temperatureBasse))} / √3`,
+          calcul: (v) => Incertitudes.temperature(v.beta, v.volume, v.temperatureHaute, v.temperatureBasse, v.lectures),
+          detail: (v) => `√${f(v.lectures)} × ${f(v.beta)} × ${f(v.volume)} × ${f(Incertitudes.ecartTemperature(v.temperatureHaute, v.temperatureBasse))} / √3`,
         },
       ],
     },
