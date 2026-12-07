@@ -28,6 +28,14 @@ const Nombre = {
   formaterPrecis(valeur) {
     return this.formateurPrecis.format(valeur);
   },
+
+  // Résultat de mesure : U arrondie à 2 chiffres significatifs, la valeur à la même décimale.
+  formaterAvecIncertitude(valeur, incertitude) {
+    if (!(incertitude > 0)) return { valeur: this.formaterPrecis(valeur), incertitude: "0" };
+    const decimales = Math.max(0, 1 - Math.floor(Math.log10(incertitude)));
+    const ecrire = (nombre) => nombre.toFixed(decimales).replace(".", ",");
+    return { valeur: ecrire(valeur), incertitude: ecrire(incertitude) };
+  },
 };
 
 const f = (valeur) => Nombre.formater(valeur);

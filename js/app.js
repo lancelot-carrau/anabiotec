@@ -3,7 +3,7 @@ const RUBRIQUES = [
   {
     id: "mesure",
     titre: "Erreurs de mesure, indicateurs qualité, incertitude de mesure",
-    pages: [PAGE_ERREURS, PAGE_QUALITE, PAGE_INCERTITUDE],
+    pages: [PAGE_ERREURS, PAGE_QUALITE, PAGE_INCERTITUDE, PAGE_ETALONNAGE_SOLUTION],
   },
   {
     id: "solutions",
@@ -31,6 +31,7 @@ const TYPES_OUTILS = {
   aberrants: OutilAberrants,
   etalonnage: OutilEtalonnage,
   composee: OutilComposee,
+  etalonnageSolution: OutilEtalonnageSolution,
 };
 
 // Liste des pages d'une rubrique et de leur contenu, partagée par le menu et l'accueil.

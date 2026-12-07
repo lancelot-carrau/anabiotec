@@ -6,11 +6,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const contexte = vm.createContext({});
-for (const fichier of ["tables-critiques.js", "calculs.js"]) {
+for (const fichier of ["nombre.js", "tables-critiques.js", "calculs.js", "etalonnage-solution.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", fichier), "utf8"), contexte);
 }
-const { Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie } = vm.runInContext(
-  "({ Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie })",
+const { Nombre, Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie, Eau, EtalonnageSolution } = vm.runInContext(
+  "({ Nombre, Serie, Etalonnage, Indicateurs, Incertitudes, TestsAberrants, Verdict, Preparation, Chromatographie, Eau, EtalonnageSolution })",
   contexte,
 );
 
@@ -213,4 +213,44 @@ test("chaque page et chaque outil du catalogue a un identifiant unique", () => {
     catalogue,
   );
   assert.deepEqual([...identifiants.filter((id, i) => identifiants.indexOf(id) !== i)], []);
+});
+
+const ETALONNAGE_SOUDE = {
+  etalon: "hpk",
+  masse: 1.0236,
+  purete: 99.9,
+  resolutionBalance: 0.0001,
+  demiEtenduePurete: 0.1,
+  temperature: 22,
+  peseesFiole: [49.872, 49.861, 49.88],
+  peseesPipette: [9.968, 9.975, 9.961],
+  peseesBurette: [9.962, 9.981, 9.955],
+  volumeBurette: 10,
+  volumesEquivalence: [10.12, 10.08, 10.15],
+};
+
+test("masse volumique de l'eau à 22 °C", () => {
+  proche(Eau.masseVolumique(22), 0.99777, 5e-6);
+  assert.throws(() => Eau.masseVolumique(60), /entre 0 et 40/);
+});
+
+test("étalonnage de la soude par l'hydrogénophtalate (valeurs du document)", () => {
+  const etalonnage = new EtalonnageSolution(ETALONNAGE_SOUDE);
+  const quantite = (1.0236 * 0.999) / 204.22;
+  const attendu = (quantite * etalonnage.pipette.volume) / etalonnage.fiole.volume / (etalonnage.volumeEquivalence / 1000);
+  proche(etalonnage.concentration, attendu);
+  proche(etalonnage.concentration, 0.09904, 5e-5);
+  proche(etalonnage.volumeEquivalence, (30.35 / 3) * (29.898 / 3 / Eau.masseVolumique(22) / 10), 1e-9);
+});
+
+test("les contributions à la variance font 100 %", () => {
+  const { contributions } = new EtalonnageSolution(ETALONNAGE_SOUDE);
+  proche(contributions.reduce((somme, c) => somme + c.part, 0), 100);
+  assert.ok(contributions[0].part >= contributions.at(-1).part);
+});
+
+test("un résultat s'écrit avec U à deux chiffres significatifs", () => {
+  const { valeur, incertitude } = Nombre.formaterAvecIncertitude(0.0990412, 0.000654);
+  assert.equal(valeur, "0,09904");
+  assert.equal(incertitude, "0,00065");
 });
